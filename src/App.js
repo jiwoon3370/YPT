@@ -1,37 +1,61 @@
-import React, { useState } from 'react';
-import {
-  BarChart2,
-  Trophy,
-  LogOut,
-  PenTool,
-} from 'lucide-react';
-import { INITIAL_RECORDS } from './data/mockData';
+import React, { useState, useEffect } from 'react';
+import { BarChart2, Trophy, LogOut, PenTool } from 'lucide-react';
+import { supabase } from './lib/supabase'; // supabase 임포트 확인
 import LoginScreen from './components/LoginScreen';
 import StudentRecord from './components/StudentRecord';
 import StudentStats from './components/StudentStats';
 import StudentRanking from './components/StudentRanking';
 import ParentDashboard from './components/ParentDashboard';
 import NavButton from './components/NavButton';
-import SupabaseTest from './components/SupabaseTest';
 import './App.css';
 
 function App() {
   const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('record'); // record, stats, ranking
-  const [records, setRecords] = useState(INITIAL_RECORDS);
+  const [activeTab, setActiveTab] = useState('record');
+  const [records, setRecords] = useState([]);
+
+  // 1. 데이터 불러오기 함수 (오타 수정 완료)
+  const fetchRecords = async () => {
+    if (!user) return;
+
+    console.log("데이터 불러오기 시작...");
+    const { data, error } = await supabase
+      .from('records')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error("데이터 로딩 에러:", error);
+    } else {
+      console.log("불러온 데이터:", data);
+      setRecords(data);
+    }
+  };
+
+  // 2. 로그인 시 최초 1회 데이터 로드
+  useEffect(() => {
+    if (user) {
+      fetchRecords();
+    }
+  }, [user]);
 
   const handleLogin = (role, userData) => {
     setUser({ role, ...userData });
     setActiveTab(role === 'student' ? 'record' : 'dashboard');
   };
 
-  const handleLogout = () => setUser(null);
-
-  const addRecord = (newRecord) => {
-    setRecords([{ id: Date.now(), ...newRecord, isCheered: false }, ...records]);
+  const handleLogout = () => {
+    setUser(null);
+    setRecords([]);
   };
 
-  // 학부모 응원하기 토글 함수 추가
+  // 3. 기록 추가 후 호출될 콜백 함수
+  const handleRecordAdded = () => {
+    fetchRecords();
+  };
+
+  // 학부모 응원하기 토글 (DB 연동은 추후 가능)
   const toggleCheer = (recordId) => {
     setRecords(records.map(rec =>
       rec.id === recordId ? { ...rec, isCheered: !rec.isCheered } : rec
@@ -39,8 +63,6 @@ function App() {
   };
 
   if (!user) {
-    // Supabase 연결 상태를 확인하려면 아래 라인을 주석 처리 해제하세요.
-    // return <SupabaseTest />;
     return <LoginScreen onLogin={handleLogin} />;
   }
 
@@ -64,7 +86,10 @@ function App() {
         <main className="flex-1 overflow-y-auto bg-slate-50 pb-20">
           {user.role === 'student' && (
             <>
-              {activeTab === 'record' && <StudentRecord onAdd={addRecord} user={user} />}
+              {/* onRecordAdded 프롭을 전달합니다 */}
+              {activeTab === 'record' && (
+                <StudentRecord user={user} onRecordAdded={handleRecordAdded} />
+              )}
               {activeTab === 'stats' && <StudentStats records={records} user={user} />}
               {activeTab === 'ranking' && <StudentRanking user={user} />}
             </>

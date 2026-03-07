@@ -2,7 +2,8 @@ import React, { useState, useRef } from 'react';
 import { PenTool, Camera, CheckCircle2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-function StudentRecord({ user }) {
+// onRecordAdded 프롭을 받아옵니다.
+function StudentRecord({ user, onRecordAdded }) {
   const [subject, setSubject] = useState('수학');
   const [customSubject, setCustomSubject] = useState('');
   const [hours, setHours] = useState('');
@@ -12,31 +13,25 @@ function StudentRecord({ user }) {
   const [isUploaded, setIsUploaded] = useState(false);
   const [error, setError] = useState('');
 
-  // 사진 미리보기 및 파일 관리를 위한 State
   const [photoPreview, setPhotoPreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
 
-  // 1. 파일 선택 시 미리보기 생성 (서버 업로드는 저장 버튼 클릭 시 수행)
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
       setSelectedFile(file);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result);
-      };
+      reader.onloadend = () => setPhotoPreview(reader.result);
       reader.readAsDataURL(file);
     }
   };
 
-  // 2. Supabase Storage에 실제 업로드하는 함수
   const uploadPhotoToStorage = async (file) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}.${fileExt}`;
     const filePath = `${user.id}/${fileName}`;
 
-    // 'study-images' 버킷이 Supabase에 생성되어 있어야 합니다.
     const { error: uploadError } = await supabase.storage
       .from('study-images')
       .upload(filePath, file);
@@ -55,17 +50,16 @@ function StudentRecord({ user }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
 
     const finalSubject = subject === '직접 입력' ? customSubject.trim() : subject;
     if (!finalSubject) return alert('과목을 입력해주세요.');
     if (!hours && !minutes) return alert('공부 시간을 입력해주세요.');
 
-    const duration = `${hours ? hours + '시간' : ''} ${minutes ? minutes + '분' : ''}`.trim();
+    const duration = `${hours ? hours + '시간 ' : ''}${minutes ? minutes + '분' : ''}`.trim();
 
     try {
       let photoUrl = null;
-
-      // 사진이 선택되어 있다면 업로드 진행
       if (selectedFile) {
         photoUrl = await uploadPhotoToStorage(selectedFile);
       }
@@ -79,14 +73,17 @@ function StudentRecord({ user }) {
           satisfaction: satisfaction,
           memo: memo,
           photo_url: photoUrl,
-          created_at: new Date()
+          created_at: new Date().toISOString() // ISO 형식 권장
         });
 
       if (insertError) throw insertError;
 
+      // 성공 시 애니메이션
       setIsUploaded(true);
 
-      // 상태 초기화
+      // ★ 부모 컴포넌트(App.js)의 목록 새로고침 실행
+      if (onRecordAdded) onRecordAdded();
+
       setTimeout(() => {
         setIsUploaded(false);
         setHours('');
@@ -98,12 +95,12 @@ function StudentRecord({ user }) {
       }, 2000);
 
     } catch (err) {
-  console.error("상세 에러:", err);
-  // 에러의 구체적인 메시지를 화면에 보여줍니다.
-  setError(`오류 발생: ${err.message || '알 수 없는 에러'}`);
-}
+      console.error("상세 에러:", err);
+      setError(`오류 발생: ${err.message || '저장 중 문제가 발생했습니다.'}`);
+    }
   };
 
+  // ... (기존 JSX 렌더링 부분 동일)
   if (isUploaded) {
     return (
       <div className="p-6 h-full flex flex-col items-center justify-center text-center animate-in fade-in">
