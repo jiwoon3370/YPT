@@ -101,38 +101,61 @@ function StudentStats({ records: initialRecords, user }) {
         </div>
       </div>
 
-      {/* 3. 최근 기록 피드 (디자인 유지) */}
+      {/* 3. 최근 공부 피드 (최근 5개로 제한) */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold flex items-center gap-2 mt-4">
-          <BookOpen className="text-indigo-600" /> 최근 기록 피드
-        </h2>
-        {records.map((rec) => (
-          <div key={rec.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 relative">
-            {rec.isCheered && (
-              <div className="absolute -top-3 -right-2 bg-pink-100 border border-pink-200 text-pink-500 px-3 py-1 rounded-full text-xs font-bold shadow-sm flex items-center gap-1 animate-bounce">
-                <Heart size={12} fill="currentColor" /> 부모님 응원
+        <div className="flex justify-between items-center mt-4">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <BookOpen className="text-indigo-600" /> 최근 공부 피드
+          </h2>
+          <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-1 rounded-md">
+            최근 5개 기록
+          </span>
+        </div>
+
+        {/* .slice(0, 5)를 추가하여 5개만 */}
+        {records.length > 0 ? (
+          records.slice(0, 5).map((rec) => (
+            <div key={rec.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 relative animate-in fade-in slide-in-from-bottom-2">
+              {rec.isCheered && (
+                <div className="absolute -top-3 -right-2 bg-pink-100 border border-pink-200 text-pink-500 px-3 py-1 rounded-full text-xs font-bold shadow-sm flex items-center gap-1 animate-bounce">
+                  <Heart size={12} fill="currentColor" /> 부모님 응원
+                </div>
+              )}
+              
+              <div className="flex justify-between items-start mb-2">
+                <span className="font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md text-[11px]">{rec.subject}</span>
+                <span className="text-[10px] text-slate-400">
+                  {new Date(rec.created_at).toLocaleDateString()}
+                </span>
               </div>
-            )}
-            <div className="flex justify-between items-start mb-2">
-              <span className="font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md text-[11px]">{rec.subject}</span>
-              <span className="text-[10px] text-slate-400">
-                {new Date(rec.created_at).toLocaleDateString()}
-              </span>
+              
+              <p className="font-bold text-base text-slate-800 mb-1">{rec.duration} 공부함</p>
+              
+              {rec.photo_url && (
+                <img src={rec.photo_url} alt="공부 흔적" className="w-full h-40 object-cover rounded-xl my-3 border border-slate-100 shadow-inner" />
+              )}
+              
+              <p className="text-sm text-slate-600 mb-3 bg-slate-50 p-3 rounded-xl whitespace-pre-line leading-relaxed">
+                {rec.memo || "오늘도 열심히 공부했습니다!"}
+              </p>
+              
+              <div className="text-xs font-medium text-slate-400 italic">
+                {rec.satisfaction}
+              </div>
             </div>
-            <p className="font-bold text-base text-slate-800 mb-1">{rec.duration} 공부함</p>
-            
-            {rec.photo_url && (
-              <img src={rec.photo_url} alt="공부 흔적" className="w-full h-40 object-cover rounded-xl my-3 border border-slate-100" />
-            )}
-            
-            <p className="text-sm text-slate-600 mb-3 bg-slate-50 p-3 rounded-xl whitespace-pre-line leading-relaxed">
-              {rec.memo || "오늘도 열심히 공부했습니다!"}
-            </p>
-            <div className="text-xs font-medium text-slate-400 italic">
-              {rec.satisfaction}
-            </div>
+          ))
+        ) : (
+          <div className="text-center py-10 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+            <p>아직 기록이 없어요. 첫 공부를 시작해볼까요?</p>
           </div>
-        ))}
+        )}
+
+        {/* 기록이 5개 이상일 때 안내 문구 */}
+        {records.length > 5 && (
+          <p className="text-center text-xs text-slate-400 py-2">
+            이전 기록은 전체 리스트에서 확인하세요 (준비 중)
+          </p>
+        )}
       </div>
     </div>
   );
